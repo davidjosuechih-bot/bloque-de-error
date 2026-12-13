@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:fermented_spider_eye" },
+    { "item": "minecraft:magenta_dye" },
+    { "item": "minecraft:ender_pearl" }
+  ],
+  "result": {
+    "item": "glitchplague:glitch_seed",
+    "count": 1
+  }
+}

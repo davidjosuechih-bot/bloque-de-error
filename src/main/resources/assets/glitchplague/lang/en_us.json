@@ -1,0 +1,18 @@
+{
+  "itemGroup.glitchplague": "Glitch Plague",
+  "block.glitchplague.glitch": "Glitch Block",
+  "block.glitchplague.glitch_core": "Glitch Core",
+  "item.glitchplague.glitch_seed": "Glitch Seed",
+  "item.glitchplague.texture_patch": "Texture Patch",
+  "effect.glitchplague.glitch": "Glitch",
+  "message.glitchplague.started": "Something is corrupting beneath your feet...",
+  "message.glitchplague.spider_start": "The creatures have been absorbed. Something begins to build...",
+  "message.glitchplague.spider_done": "The glitch spider has awakened.",
+  "command.glitchplague.seed": "The glitch plague has begun.",
+  "command.glitchplague.stop": "The plague has stopped. Corrupted blocks no longer spread.",
+  "command.glitchplague.resume": "The plague resumes near you.",
+  "command.glitchplague.no_plague": "There is no active plague.",
+  "command.glitchplague.status": "Plague: %s | Radius: %s | Biomass: %s/%s | Hive: %s | Spider: %s",
+  "command.glitchplague.radius": "Maximum spread radius: %s blocks.",
+  "command.glitchplague.cure": "Restored %s blocks."
+}

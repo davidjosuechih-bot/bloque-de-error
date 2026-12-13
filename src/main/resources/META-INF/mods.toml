@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="glitchplague"
+version="1.0.0"
+displayName="Glitch Plague (Plaga Glitch)"
+description='''
+Una textura corrupta que se propaga por el mundo, contagia al jugador,
+atrae a las criaturas hacia la zona mas alta y construye una arana gigante.
+'''
+
+[[dependencies.glitchplague]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.glitchplague]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"

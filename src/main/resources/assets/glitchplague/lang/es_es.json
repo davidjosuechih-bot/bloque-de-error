@@ -1,0 +1,18 @@
+{
+  "itemGroup.glitchplague": "Plaga Glitch",
+  "block.glitchplague.glitch": "Bloque Glitch",
+  "block.glitchplague.glitch_core": "Núcleo Glitch",
+  "item.glitchplague.glitch_seed": "Semilla Glitch",
+  "item.glitchplague.texture_patch": "Parche de Texturas",
+  "effect.glitchplague.glitch": "Glitch",
+  "message.glitchplague.started": "Algo se corrompe bajo tus pies...",
+  "message.glitchplague.spider_start": "Las criaturas han sido absorbidas. Algo empieza a construirse...",
+  "message.glitchplague.spider_done": "La araña glitch ha despertado.",
+  "command.glitchplague.seed": "La plaga glitch ha comenzado.",
+  "command.glitchplague.stop": "La plaga se ha detenido. Los bloques corruptos ya no se propagan.",
+  "command.glitchplague.resume": "La plaga se reanuda cerca de ti.",
+  "command.glitchplague.no_plague": "No hay ninguna plaga activa.",
+  "command.glitchplague.status": "Plaga: %s | Radio: %s | Biomasa: %s/%s | Colmena: %s | Araña: %s",
+  "command.glitchplague.radius": "Radio máximo de propagación: %s bloques.",
+  "command.glitchplague.cure": "Se restauraron %s bloques."
+}
