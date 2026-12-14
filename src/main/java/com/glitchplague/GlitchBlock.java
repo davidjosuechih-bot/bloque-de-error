@@ -10,15 +10,31 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
+/**
+ * Bloque corrupto. Tiene dos etapas:
+ * - corrupted=false: "infectandose" (bloque oscuro con una linea magenta brillante)
+ * - corrupted=true: totalmente corrupto (textura checker magenta/negra) y se propaga.
+ */
 public class GlitchBlock extends BaseEntityBlock {
+
+    public static final BooleanProperty CORRUPTED = BooleanProperty.create("corrupted");
 
     public GlitchBlock(Properties properties) {
         super(properties);
+        registerDefaultState(stateDefinition.any().setValue(CORRUPTED, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(CORRUPTED);
     }
 
     @Override
@@ -46,23 +62,28 @@ public class GlitchBlock extends BaseEntityBlock {
         return s.getFluidState().isEmpty();
     }
 
-    /** Infecta un bloque y programa su propagacion. */
+    /** Infecta un bloque: empieza en la etapa de la linea magenta y luego se corrompe del todo. */
     public static boolean infect(ServerLevel level, BlockPos pos) {
         if (!canInfect(level, pos)) return false;
-        if (!place(level, pos, false)) return false;
-        level.scheduleTick(pos, ModBlocks.GLITCH.get(), 20 + level.random.nextInt(60));
+        if (!place(level, pos, false, false)) return false;
+        level.scheduleTick(pos, ModBlocks.GLITCH.get(), 15 + level.random.nextInt(25));
         return true;
     }
 
     /** Coloca un bloque glitch recordando el original. Sin propagacion automatica. */
-    public static boolean place(ServerLevel level, BlockPos pos, boolean includeAir) {
+    public static boolean place(ServerLevel level, BlockPos pos, boolean includeAir, boolean corrupted) {
         BlockState old = level.getBlockState(pos);
         if (old.getBlock() instanceof GlitchBlock || old.is(ModBlocks.GLITCH_CORE.get())) return false;
         if (old.hasBlockEntity() || old.getDestroySpeed(level, pos) < 0) return false;
         if (!includeAir && old.isAir()) return false;
-        level.setBlock(pos, ModBlocks.GLITCH.get().defaultBlockState(), 3);
+        level.setBlock(pos, ModBlocks.GLITCH.get().defaultBlockState().setValue(CORRUPTED, corrupted), 3);
         if (level.getBlockEntity(pos) instanceof GlitchBlockEntity be) {
             be.setOriginal(old);
+        }
+        GlitchData data = GlitchData.get(level);
+        if (level.dimension() == data.dimension) {
+            data.infected.add(pos.asLong());
+            data.setDirty();
         }
         return true;
     }
@@ -79,9 +100,27 @@ public class GlitchBlock extends BaseEntityBlock {
     }
 
     @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!state.is(newState.getBlock()) && level instanceof ServerLevel sl) {
+            GlitchData data = GlitchData.get(sl);
+            if (data.infected.remove(pos.asLong())) {
+                data.setDirty();
+            }
+        }
+        super.onRemove(state, level, pos, newState, moving);
+    }
+
+    @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource rand) {
         GlitchData data = GlitchData.get(level);
         if (!data.active || level.dimension() != data.dimension) return;
+
+        // Etapa 1 -> 2: la linea magenta termina de cruzar el bloque y se corrompe del todo
+        if (!state.getValue(CORRUPTED)) {
+            level.setBlock(pos, state.setValue(CORRUPTED, true), 2);
+            level.scheduleTick(pos, this, 10 + rand.nextInt(30));
+            return;
+        }
 
         Direction[] dirs = Direction.values();
         int start = rand.nextInt(dirs.length);
@@ -112,7 +151,7 @@ public class GlitchBlock extends BaseEntityBlock {
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (!level.isClientSide && entity instanceof LivingEntity living) {
-            living.addEffect(new MobEffectInstance(ModEffects.GLITCH.get(), 200, 0));
+            GlitchEffect.infect(living);
         }
         super.stepOn(level, pos, state, entity);
     }
@@ -121,7 +160,7 @@ public class GlitchBlock extends BaseEntityBlock {
     public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         // "El jugador se contagia al intentar limpiar la zona"
         if (!level.isClientSide) {
-            player.addEffect(new MobEffectInstance(ModEffects.GLITCH.get(), 300, 0));
+            GlitchEffect.infect(player);
         }
         super.playerWillDestroy(level, pos, state, player);
     }

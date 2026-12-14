@@ -1,5 +1,6 @@
 package com.glitchplague;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -17,6 +18,8 @@ public class GlitchData extends SavedData {
     public ResourceKey<Level> dimension = Level.OVERWORLD;
     public BlockPos origin = null;
     public BlockPos hive = null;
+    /** Posicion del nucleo: si se rompe, la infeccion muere. */
+    public BlockPos corePos = null;
     /** Radio maximo de propagacion desde el origen (seguridad para no devorar todo el mundo). */
     public int radius = 40;
     public int biomass = 0;
@@ -24,6 +27,10 @@ public class GlitchData extends SavedData {
     public boolean spiderStarted = false;
     public int spiderProgress = 0;
     public boolean spiderSpawned = false;
+    /** true mientras se estan restaurando los bloques tras morir la infeccion. */
+    public boolean dying = false;
+    /** Posiciones (BlockPos.asLong) de todos los bloques corruptos, para poder curarlos. */
+    public final LongOpenHashSet infected = new LongOpenHashSet();
 
     public static GlitchData get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage()
@@ -42,12 +49,17 @@ public class GlitchData extends SavedData {
         }
         if (tag.contains("Origin")) d.origin = BlockPos.of(tag.getLong("Origin"));
         if (tag.contains("Hive")) d.hive = BlockPos.of(tag.getLong("Hive"));
+        if (tag.contains("Core")) d.corePos = BlockPos.of(tag.getLong("Core"));
         d.radius = tag.contains("Radius") ? tag.getInt("Radius") : 40;
         d.biomass = tag.getInt("Biomass");
         d.biomassNeeded = tag.contains("BiomassNeeded") ? tag.getInt("BiomassNeeded") : 20;
         d.spiderStarted = tag.getBoolean("SpiderStarted");
         d.spiderProgress = tag.getInt("SpiderProgress");
         d.spiderSpawned = tag.getBoolean("SpiderSpawned");
+        d.dying = tag.getBoolean("Dying");
+        for (long l : tag.getLongArray("Infected")) {
+            d.infected.add(l);
+        }
         return d;
     }
 
@@ -57,12 +69,15 @@ public class GlitchData extends SavedData {
         tag.putString("Dimension", dimension.location().toString());
         if (origin != null) tag.putLong("Origin", origin.asLong());
         if (hive != null) tag.putLong("Hive", hive.asLong());
+        if (corePos != null) tag.putLong("Core", corePos.asLong());
         tag.putInt("Radius", radius);
         tag.putInt("Biomass", biomass);
         tag.putInt("BiomassNeeded", biomassNeeded);
         tag.putBoolean("SpiderStarted", spiderStarted);
         tag.putInt("SpiderProgress", spiderProgress);
         tag.putBoolean("SpiderSpawned", spiderSpawned);
+        tag.putBoolean("Dying", dying);
+        tag.putLongArray("Infected", infected.toLongArray());
         return tag;
     }
 }

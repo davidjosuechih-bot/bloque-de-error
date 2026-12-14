@@ -33,6 +33,9 @@ public class PlagueEvents {
         if (!(event.level instanceof ServerLevel level)) return;
 
         GlitchData data = GlitchData.get(level);
+        if (data.dying && level.dimension() == data.dimension) {
+            PlagueManager.cureStep(level, data);
+        }
         if (!data.active || data.hive == null || level.dimension() != data.dimension) return;
 
         long time = level.getGameTime();
@@ -46,6 +49,7 @@ public class PlagueEvents {
 
     private static boolean eligible(PathfinderMob mob) {
         return mob.isAlive()
+                && GlitchEffect.isFullyInfected(mob) // solo se mueven solas cuando la textura ya las cubrio
                 && !mob.hasCustomName()
                 && !mob.isLeashed()
                 && !mob.isPassenger()
@@ -129,6 +133,12 @@ public class PlagueEvents {
                         return 0;
                     }
                     PlagueManager.startSpider(level, data);
+                    return 1;
+                }))
+
+                .then(Commands.literal("kill").executes(ctx -> {
+                    PlagueManager.kill(ctx.getSource().getLevel());
+                    ctx.getSource().sendSuccess(() -> Component.translatable("command.glitchplague.kill"), true);
                     return 1;
                 }))
 

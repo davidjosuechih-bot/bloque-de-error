@@ -6,13 +6,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 
 import java.util.List;
 
-/** Logica de la plaga: inicio, colmena, curacion y construccion de la arana. */
+/** Logica de la plaga: inicio, nucleo, colmena, curacion y construccion de la arana. */
 public final class PlagueManager {
     private PlagueManager() {}
 
@@ -38,11 +40,85 @@ public final class PlagueManager {
         data.spiderStarted = false;
         data.spiderProgress = 0;
         data.spiderSpawned = false;
+        data.dying = false;
         data.setDirty();
 
         if (!GlitchBlock.infect(level, origin)) {
             wake(level, origin, 6); // ya era glitch: reanuda su propagacion
         }
+        placeCore(level, data, origin);
+
+        // "paciente cero": las criaturas junto al origen se contagian de inmediato
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class,
+                new AABB(origin).inflate(10), o -> !(o instanceof Player))) {
+            GlitchEffect.infect(e);
+        }
+    }
+
+    /** El nucleo (cubo amarillo y negro) aparece encima del origen. Romperlo mata la plaga. */
+    private static void placeCore(ServerLevel level, GlitchData data, BlockPos origin) {
+        BlockPos c = origin.above();
+        for (int i = 0; i < 6; i++) {
+            BlockState s = level.getBlockState(c);
+            if (s.isAir() || s.canBeReplaced()) {
+                level.setBlock(c, ModBlocks.GLITCH_CORE.get().defaultBlockState(), 3);
+                data.corePos = c.immutable();
+                data.setDirty();
+                return;
+            }
+            c = c.above();
+        }
+        data.corePos = null; // sin espacio: se puede terminar con /glitch kill
+        data.setDirty();
+    }
+
+    /** La plaga muere: todo se restaura poco a poco y la arana desaparece. */
+    public static void kill(ServerLevel level) {
+        GlitchData data = GlitchData.get(level);
+        data.active = false;
+        data.dying = true;
+        data.spiderStarted = false;
+        data.spiderSpawned = false;
+        data.spiderProgress = 0;
+        data.corePos = null;
+        data.setDirty();
+
+        ServerLevel dim = level.getServer().getLevel(data.dimension);
+        if (dim != null && data.origin != null) {
+            AABB box = new AABB(data.origin).inflate(256);
+            for (GlitchSpiderEntity spider : dim.getEntitiesOfClass(GlitchSpiderEntity.class, box)) {
+                spider.kill();
+            }
+            // las criaturas dejan de estar infectadas
+            for (LivingEntity e : dim.getEntitiesOfClass(LivingEntity.class, box,
+                    o -> !(o instanceof Player) && o.hasEffect(ModEffects.GLITCH.get()))) {
+                e.removeEffect(ModEffects.GLITCH.get());
+            }
+        }
+        announce(level, "message.glitchplague.plague_dead");
+    }
+
+    /** Restaura un lote de bloques corruptos por tick mientras la plaga esta muriendo. */
+    public static void cureStep(ServerLevel level, GlitchData data) {
+        long[] batch = new long[400];
+        int n = 0;
+        int scanned = 0;
+        for (long l : data.infected) {
+            if (++scanned > 20000) break;
+            if (level.isLoaded(BlockPos.of(l))) {
+                batch[n++] = l;
+                if (n == batch.length) break;
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            BlockPos p = BlockPos.of(batch[i]);
+            GlitchBlock.restore(level, p);
+            data.infected.remove(batch[i]);
+        }
+        if (data.infected.isEmpty()) {
+            data.dying = false;
+        }
+        data.setDirty();
     }
 
     /** Reprograma la propagacion de los bloques glitch cercanos (tras /glitch stop). */
@@ -76,12 +152,8 @@ public final class PlagueManager {
         int count = 0;
         for (BlockPos p : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
             if (!level.isLoaded(p)) continue;
-            BlockState s = level.getBlockState(p);
-            if (s.getBlock() instanceof GlitchBlock) {
-                GlitchBlock.restore(level, p);
-                count++;
-            } else if (s.is(ModBlocks.GLITCH_CORE.get())) {
-                level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            if (level.getBlockState(p).getBlock() instanceof GlitchBlock) {
+                GlitchBlock.restore(level, p.immutable());
                 count++;
             }
         }
@@ -109,11 +181,7 @@ public final class PlagueManager {
         while (placed < 10 && data.spiderProgress < list.size()) {
             BlockPos p = list.get(data.spiderProgress);
             if (!level.hasChunkAt(p)) break; // espera a que cargue el chunk
-            if (bp.eyes().contains(p)) {
-                placeCore(level, p);
-            } else {
-                GlitchBlock.place(level, p, true);
-            }
+            GlitchBlock.place(level, p, true, true);
             data.spiderProgress++;
             placed++;
         }
@@ -136,11 +204,8 @@ public final class PlagueManager {
         // la estructura se desvanece (los bloques vuelven a ser lo que eran)
         for (BlockPos p : bp.blocks()) {
             if (!level.hasChunkAt(p)) continue;
-            BlockState s = level.getBlockState(p);
-            if (s.getBlock() instanceof GlitchBlock) {
+            if (level.getBlockState(p).getBlock() instanceof GlitchBlock) {
                 GlitchBlock.restore(level, p);
-            } else if (s.is(ModBlocks.GLITCH_CORE.get())) {
-                level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
             }
         }
 
@@ -157,12 +222,6 @@ public final class PlagueManager {
         level.addFreshEntity(spider);
         level.playSound(null, pos, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 3.0f, 0.5f);
         return spider;
-    }
-
-    private static void placeCore(ServerLevel level, BlockPos p) {
-        BlockState old = level.getBlockState(p);
-        if (old.hasBlockEntity() || old.getDestroySpeed(level, p) < 0) return;
-        level.setBlock(p, ModBlocks.GLITCH_CORE.get().defaultBlockState(), 3);
     }
 
     public static void announce(ServerLevel level, String key) {

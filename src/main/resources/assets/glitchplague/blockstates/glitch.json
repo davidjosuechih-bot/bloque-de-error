@@ -1,5 +1,6 @@
 {
   "variants": {
-    "": { "model": "glitchplague:block/glitch" }
+    "corrupted=false": { "model": "glitchplague:block/glitch_vein" },
+    "corrupted=true": { "model": "glitchplague:block/glitch" }
   }
 }

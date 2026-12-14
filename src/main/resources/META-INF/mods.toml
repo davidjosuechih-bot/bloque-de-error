@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="glitchplague"
-version="1.1.0"
+version="1.2.1"
 displayName="Glitch Plague (Plaga Glitch)"
 description='''
 Una textura corrupta que se propaga por el mundo, contagia al jugador,

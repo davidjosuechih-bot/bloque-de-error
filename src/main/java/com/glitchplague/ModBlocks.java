@@ -23,15 +23,17 @@ public final class ModBlocks {
                     .mapColor(MapColor.COLOR_MAGENTA)
                     .strength(1.5f, 6.0f)
                     .sound(SoundType.AMETHYST)
-                    .lightLevel(state -> 4)));
+                    .lightLevel(state -> 8)
+                    .emissiveRendering((state, getter, pos) -> true)));
 
     /** Nucleo brillante: se usa para los ojos de la arana. */
     public static final RegistryObject<Block> GLITCH_CORE = BLOCKS.register("glitch_core",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_MAGENTA)
-                    .strength(3.0f, 9.0f)
+            () -> new GlitchCoreBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_YELLOW)
+                    .strength(4.0f, 9.0f)
                     .sound(SoundType.AMETHYST)
-                    .lightLevel(state -> 12)));
+                    .lightLevel(state -> 14)
+                    .emissiveRendering((state, getter, pos) -> true)));
 
     public static final RegistryObject<BlockEntityType<GlitchBlockEntity>> GLITCH_BE =
             BLOCK_ENTITIES.register("glitch",

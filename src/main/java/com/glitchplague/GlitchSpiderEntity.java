@@ -33,8 +33,8 @@ import java.util.List;
  */
 public class GlitchSpiderEntity extends Spider {
 
-    /** Cuantas veces se dibuja mas grande que una arana normal. */
-    public static final float SCALE = 4.0f;
+    /** Escala con la que se dibuja el modelo de patas largas (el modelo mide ~11 bloques sin escalar). */
+    public static final float MODEL_SCALE = 0.7f;
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(
             Component.translatable("entity.glitchplague.glitch_spider"),
@@ -139,7 +139,7 @@ public class GlitchSpiderEntity extends Spider {
                 this.getBoundingBox().inflate(1.5, 0.5, 1.5),
                 e -> e != this && !(e instanceof GlitchSpiderEntity));
         for (LivingEntity target : targets) {
-            target.addEffect(new MobEffectInstance(ModEffects.GLITCH.get(), 200, 0));
+            GlitchEffect.infect(target);
         }
     }
 }
