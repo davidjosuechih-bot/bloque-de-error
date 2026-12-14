@@ -14,6 +14,7 @@ public class GlitchPlagueMod {
         ModBlocks.BLOCK_ENTITIES.register(bus);
         ModItems.ITEMS.register(bus);
         ModEffects.EFFECTS.register(bus);
+        ModEntities.ENTITIES.register(bus);
         ModTabs.TABS.register(bus);
     }
 }

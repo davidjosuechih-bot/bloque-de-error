@@ -36,10 +36,10 @@ public class PlagueEvents {
         if (!data.active || data.hive == null || level.dimension() != data.dimension) return;
 
         long time = level.getGameTime();
-        if (!data.spiderStarted && time % 20 == 0) {
+        if (!data.spiderStarted && !data.spiderSpawned && time % 20 == 0) {
             attractMobs(level, data);
         }
-        if (data.spiderStarted && time % 2 == 0) {
+        if (data.spiderStarted && !data.spiderSpawned && time % 2 == 0) {
             PlagueManager.buildSpiderStep(level, data);
         }
     }
@@ -129,6 +129,13 @@ public class PlagueEvents {
                         return 0;
                     }
                     PlagueManager.startSpider(level, data);
+                    return 1;
+                }))
+
+                .then(Commands.literal("summon").executes(ctx -> {
+                    ServerLevel level = ctx.getSource().getLevel();
+                    BlockPos p = BlockPos.containing(ctx.getSource().getPosition());
+                    PlagueManager.spawnSpider(level, p);
                     return 1;
                 }))
 

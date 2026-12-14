@@ -20,6 +20,7 @@ public final class ModTabs {
                     .displayItems((params, output) -> {
                         output.accept(ModItems.GLITCH_SEED.get());
                         output.accept(ModItems.TEXTURE_PATCH.get());
+                        output.accept(ModItems.GLITCH_SPIDER_SPAWN_EGG.get());
                         output.accept(ModItems.GLITCH_ITEM.get());
                         output.accept(ModItems.GLITCH_CORE_ITEM.get());
                     })

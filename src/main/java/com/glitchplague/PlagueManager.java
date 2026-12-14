@@ -37,6 +37,7 @@ public final class PlagueManager {
         data.biomass = 0;
         data.spiderStarted = false;
         data.spiderProgress = 0;
+        data.spiderSpawned = false;
         data.setDirty();
 
         if (!GlitchBlock.infect(level, origin)) {
@@ -88,7 +89,7 @@ public final class PlagueManager {
     }
 
     public static void startSpider(ServerLevel level, GlitchData data) {
-        if (data.hive == null || data.spiderStarted) return;
+        if (data.hive == null || data.spiderStarted || data.spiderSpawned) return;
         data.spiderStarted = true;
         data.spiderProgress = 0;
         data.setDirty();
@@ -99,7 +100,10 @@ public final class PlagueManager {
     public static void buildSpiderStep(ServerLevel level, GlitchData data) {
         SpiderBlueprint bp = blueprint(data.hive);
         List<BlockPos> list = bp.blocks();
-        if (data.spiderProgress >= list.size()) return;
+        if (data.spiderProgress >= list.size()) {
+            awaken(level, data); // por si quedo completa pero sin despertar (mundo recargado)
+            return;
+        }
 
         int placed = 0;
         while (placed < 10 && data.spiderProgress < list.size()) {
@@ -119,9 +123,40 @@ public final class PlagueManager {
             BlockPos last = list.get(data.spiderProgress - 1);
             level.playSound(null, last, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, 1.0f, 0.5f);
             if (data.spiderProgress >= list.size()) {
-                announce(level, "message.glitchplague.spider_done");
+                awaken(level, data);
             }
         }
+    }
+
+    /** La estructura se deshace y la arana cobra vida. */
+    public static void awaken(ServerLevel level, GlitchData data) {
+        if (data.spiderSpawned || data.hive == null) return;
+        SpiderBlueprint bp = blueprint(data.hive);
+
+        // la estructura se desvanece (los bloques vuelven a ser lo que eran)
+        for (BlockPos p : bp.blocks()) {
+            if (!level.hasChunkAt(p)) continue;
+            BlockState s = level.getBlockState(p);
+            if (s.getBlock() instanceof GlitchBlock) {
+                GlitchBlock.restore(level, p);
+            } else if (s.is(ModBlocks.GLITCH_CORE.get())) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+
+        spawnSpider(level, data.hive.above());
+        data.spiderSpawned = true;
+        data.setDirty();
+        announce(level, "message.glitchplague.spider_done");
+    }
+
+    public static GlitchSpiderEntity spawnSpider(ServerLevel level, BlockPos pos) {
+        GlitchSpiderEntity spider = ModEntities.GLITCH_SPIDER.get().create(level);
+        if (spider == null) return null;
+        spider.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360f, 0f);
+        level.addFreshEntity(spider);
+        level.playSound(null, pos, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 3.0f, 0.5f);
+        return spider;
     }
 
     private static void placeCore(ServerLevel level, BlockPos p) {

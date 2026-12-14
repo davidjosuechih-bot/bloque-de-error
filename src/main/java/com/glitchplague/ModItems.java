@@ -3,6 +3,7 @@ package com.glitchplague;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -18,6 +19,9 @@ public final class ModItems {
 
     public static final RegistryObject<Item> TEXTURE_PATCH = ITEMS.register("texture_patch",
             () -> new TexturePatchItem(new Item.Properties().stacksTo(16)));
+
+    public static final RegistryObject<Item> GLITCH_SPIDER_SPAWN_EGG = ITEMS.register("glitch_spider_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.GLITCH_SPIDER, 0xFF00FF, 0x12001A, new Item.Properties()));
 
     public static final RegistryObject<Item> GLITCH_ITEM = ITEMS.register("glitch",
             () -> new BlockItem(ModBlocks.GLITCH.get(), new Item.Properties()));

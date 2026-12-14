@@ -5,6 +5,8 @@
   "item.glitchplague.glitch_seed": "Glitch Seed",
   "item.glitchplague.texture_patch": "Texture Patch",
   "effect.glitchplague.glitch": "Glitch",
+  "entity.glitchplague.glitch_spider": "Glitch Spider",
+  "item.glitchplague.glitch_spider_spawn_egg": "Glitch Spider Spawn Egg",
   "message.glitchplague.started": "Something is corrupting beneath your feet...",
   "message.glitchplague.spider_start": "The creatures have been absorbed. Something begins to build...",
   "message.glitchplague.spider_done": "The glitch spider has awakened.",

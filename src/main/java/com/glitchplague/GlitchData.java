@@ -23,6 +23,7 @@ public class GlitchData extends SavedData {
     public int biomassNeeded = 20;
     public boolean spiderStarted = false;
     public int spiderProgress = 0;
+    public boolean spiderSpawned = false;
 
     public static GlitchData get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage()
@@ -46,6 +47,7 @@ public class GlitchData extends SavedData {
         d.biomassNeeded = tag.contains("BiomassNeeded") ? tag.getInt("BiomassNeeded") : 20;
         d.spiderStarted = tag.getBoolean("SpiderStarted");
         d.spiderProgress = tag.getInt("SpiderProgress");
+        d.spiderSpawned = tag.getBoolean("SpiderSpawned");
         return d;
     }
 
@@ -60,6 +62,7 @@ public class GlitchData extends SavedData {
         tag.putInt("BiomassNeeded", biomassNeeded);
         tag.putBoolean("SpiderStarted", spiderStarted);
         tag.putInt("SpiderProgress", spiderProgress);
+        tag.putBoolean("SpiderSpawned", spiderSpawned);
         return tag;
     }
 }
